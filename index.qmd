@@ -2,7 +2,8 @@
 title: "Lab 1: Hello, Julia"
 week: 1
 module: 1
-date: 2026-08-24
+date: 2026-08-28
+author: "Jingyi Chen"
 status: "draft"
 release: "public"
 ---
@@ -136,6 +137,7 @@ The cell below loads the plotting package for this lab.
 using CairoMakie
 ```
 
+
 The next cell computes a two-dimensional field and plots it two ways: a filled map of the whole field, and a slice through it along the horizontal axis.
 Run it and look at the result before reading further.
 
@@ -143,10 +145,10 @@ Run it and look at the result before reading further.
 #| solution: false
 #| label: fig-mystery
 #| fig-cap: "The mystery field, with a slice along the horizontal axis."
-xs = range(-8, 8; length=500)
-ys = range(-8, 8; length=500)
-centers = [(-2.5, 0.0), (2.5, 0.0)]
-k = 2.5
+xs = range(-8, 8; length=500) #create a range of x values from -8 to 8 with 500 points
+ys = range(-8, 8; length=500) #create a range of y values from -8 to 8 with 500 points
+centers = [(-2.5, 0.0), (2.5, 0.0)] #define two centers at (-2.5, 0) and (2.5, 0)(symmetric about the origin)
+k = 2.5 #The constant controlling the wavelength of the oscillation.
 
 function field(x, y)
     return sum(
@@ -154,7 +156,10 @@ function field(x, y)
     )
 end
 
+# function field(x, y) loops over each center (cx, cy) in centers; for each center, we compute hypot(x-cx, y-cy), which is the Euclidean distance from the point (x,y) to the center. Feeds the distance d into sin(k*d)/(1+d), a sine wave in the distance d.
+
 Z = [field(x, y) for x in xs, y in ys]
+
 
 fig = Figure(; size=(1000, 420))
 ax_map = Axis(fig[1, 1]; xlabel=L"x", ylabel=L"y", title=L"z(x, y)", aspect=DataAspect())
@@ -176,12 +181,63 @@ The [AI policy](../../ai.qmd) explains how this course approaches these tools.
 Work with Claude to figure out what mathematical function the code plots, then write it as an equation.
 
 1. Ask Claude to read the plotting cell and explain, line by line, what `field(x, y)` computes.
-1. Write the equation in LaTeX display math, replacing the placeholder below.
+2. Write the equation in LaTeX display math, replacing the placeholder below.
    Define every symbol you use, including the distance to each center.
-1. Check the equation against the code: pick a point, evaluate your equation by hand or in the REPL, and compare it with `field(1.0, 2.0)`.
+3. Check the equation against the code: pick a point, evaluate your equation by hand or in the REPL, and compare it with `field(1.0, 2.0)`.
    If they disagree, figure out whether the error is in your equation or in Claude's explanation.
 
-Replace this sentence with your equation and the definitions of its symbols.
+
+Answer: 
+
+I understand what `field(x, y)` by adding the comments to the Julia code. The function `field(x, y)` computes the sum of two terms, each of which is a sine function divided by a distance term. The distance term is the Euclidean distance from the point `(x, y)` to each of the two centers defined in the `centers` array. The sine function is scaled by a constant `k`, which controls the wavelength of the oscillation.
+
+2 & 3. The equation the code implements is:
+
+$$
+z(x,y) = \sum_{i=1}^{2} \frac{\sin(k \cdot d_i(x,y))}{1 + d_i(x,y)}, \qquad d_i(x,y) = \sqrt{(x-c_{x_i})^2 + (y-c_{y_i})^2}
+$$
+
+where $z(x,y)$ is the field value at $(x,y)$; $i = 1,2$ indexes the two centers;
+$(c_{x_i}, c_{y_i})$ is the position of center $i$; $d_i(x,y)$ is the Euclidean
+distance from $(x,y)$ to center $i$; and $k = 2.5$ is a constant controlling the
+oscillation's wavelength. Here center $1 = (-2.5, 0)$ and center $2 = (2.5, 0)$.
+
+Plugging in $(x,y) = (1, 2)$:
+
+- $d_1 = \sqrt{(1-(-2.5))^2 + (2-0)^2} = \sqrt{16.25} \approx 4.03113$
+- $d_2 = \sqrt{(1-2.5)^2 + (2-0)^2} = \sqrt{6.25} = 2.5$
+- term 1: $\sin(2.5 \times 4.03113)/(1+4.03113) = \sin(10.07782)/5.03113 \approx -0.60761/5.03113 \approx -0.12077$
+- term 2: $\sin(2.5 \times 2.5)/(1+2.5) = \sin(6.25)/3.5 \approx -0.03318/3.5 \approx -0.00948$
+
+```{julia}
+#| solution: false
+#| output: true
+field(1.0, 2.0)
+```
+
+Sum $\approx -0.13025$, which matches the code's output of $-0.13024930340513827.$
+Hence, the equation and code agree at this point.
+
+<!-- $$
+z(x,y) = \sum_{i=1}^{2} \frac{\sin(k, d_i(x,y))}{1 + d_i(x,y)}, \qquad d_i(x,y) = \sqrt{(x-c_{x_i})^2 + (y-c_{y_i})^2}
+$$
+
+with $k = 2.5$, center 1 $= (-2.5, 0)$, center 2 $= (2.5, 0)$.
+
+Plugging in $(x,y) = (1, 2)$:
+
+- $d_1 = \sqrt{(1-(-2.5))^2 + (2-0)^2} = \sqrt{3.5^2+2^2} = \sqrt{16.25} \approx 4.03113$
+- $d_2 = \sqrt{(1-2.5)^2 + (2-0)^2} = \sqrt{1.5^2+2^2} = \sqrt{6.25} = 2.5$
+- term 1: $\sin(2.5 \times 4.03113)/(1+4.03113) = \sin(10.0778)/5.03113 \approx -0.6068/5.03113 \approx -0.12062$
+- term 2: $\sin(2.5 \times 2.5)/(1+2.5) = \sin(6.25)/3.5 \approx -0.03318/3.5 \approx -0.00948$
+
+```{julia}
+#| solution: false
+#| output: true
+field(1.0, 2.0)
+```
+
+Sum $\approx -0.13010$, which matches -0.13024930340513827. Hence, the equation and code agree at this point.  -->
 
 
 ### Restyle the plot
@@ -198,6 +254,45 @@ Some ideas:
 Ask Claude for the changes if you like, but read what it edits and re-run the cell after each change.
 Keep the version you find clearest, and be ready to say why.
 
+Restyle the figure:
+
+```{julia}
+#| solution: false
+#| output: false
+using CairoMakie
+```
+
+```{julia}
+#| solution: false
+#| label: fig-mystery-restyled
+#| fig-cap: "The mystery field, restyled: viridis colormap with a labeled colorbar, more contour lines, center markers on both panels, and the slice moved below the map."
+xs = range(-8, 8; length=500) #create a range of x values from -8 to 8 with 500 points
+ys = range(-8, 8; length=500) #create a range of y values from -8 to 8 with 500 points
+centers = [(-2.5, 0.0), (2.5, 0.0)] #define two centers at (-2.5, 0) and (2.5, 0)(symmetric about the origin)
+k = 2.5 #The constant controlling the wavelength of the oscillation.
+
+function field(x, y)
+    return sum(
+        sin(k * hypot(x - cx, y - cy)) / (1 + hypot(x - cx, y - cy)) for (cx, cy) in centers
+    )
+end
+
+# function field(x, y) loops over each center (cx, cy) in centers; for each center, we compute hypot(x-cx, y-cy), which is the Euclidean distance from the point (x,y) to the center. Feeds the distance d into sin(k*d)/(1+d), a sine wave in the distance d.
+
+Z = [field(x, y) for x in xs, y in ys]
+
+fig = Figure(; size=(700, 800), fontsize=14)
+ax_map = Axis(fig[1, 1]; xlabel=L"x", ylabel=L"y", title=L"z(x, y)", aspect=DataAspect())
+
+hm=heatmap!(ax_map, xs, ys, Z; colormap=:viridis)
+contour!(ax_map, xs, ys, Z; levels=16,color=(:white,0.3))
+scatter!(ax_map,first.(centers), last.(centers);color=:red, marker=:xcross,markersize=14)
+Colorbar(fig[1,2], hm; label=L"z(x,y)")
+ax_slice = Axis(fig[2, 1:2]; xlabel=L"x", ylabel=L"z(x, 0)", title=L"Slice at $y = 0$")
+lines!(ax_slice, xs, [field(x, 0.0) for x in xs]; linewidth=2, color=:darkorange)
+vlines!(ax_slice, first.(centers); color=(:gray, 0.5), linestyle=:dash)
+fig
+```
 
 ## Before Wednesday
 
